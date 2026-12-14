@@ -36,7 +36,7 @@ title=This Is America by Childish Gambino
 button-text=Watch **{{ title }}**
 ```
 
-## Embedlite Mode (Direct Embed)
+## `embedlite` Mode (Direct Embed)
 
 ### Fatboy Slim - "Weapon of Choice" (feat. Christopher Walken)
 
@@ -100,7 +100,7 @@ title=This Is America
 controls=hide
 ```
 
-### With Autoplay (Embedlite Mode)
+### With Auto-play (`embedlite` Mode)
 
 ```video-embed source=youtube
 wCDIYvFmgW8

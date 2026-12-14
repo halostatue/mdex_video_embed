@@ -126,6 +126,32 @@ defmodule MDExVideoEmbed do
   If you need to preserve the original code block syntax for round-trip markdown
   conversion, don't attach the plugin to the document.
 
+  ## Reporting Invalid Blocks
+
+  A `video-embed` block that cannot be rendered (missing or unknown source, invalid
+  video ID, unknown parameter, or invalid parameter value) is left as an ordinary code
+  block. By default this happens silently. The `:on_invalid` option sets a callback that
+  receives an `t:invalid_block/0` tuple (`{message, details}`) for each such block. The
+  callback's return value is ignored. The callback can be provided as a 1-arity function
+  or an `t:mfa/0` tuple. The default (`nil`) does nothing.
+
+  Two default callbacks are provided:
+
+  - `warn_invalid/1` logs a warning
+  - `raise_invalid/1` raises `MDExVideoEmbed.InvalidBlockError`
+
+  ```elixir
+  MDEx.to_html!(markdown,
+    plugins: [{MDExVideoEmbed, on_invalid: &MDExVideoEmbed.warn_invalid/1}]
+  )
+
+  The MFA form works in config files.
+  config :tableau, :config,
+    markdown: [
+      mdex: [plugins: [{MDExVideoEmbed, on_invalid: {MDExVideoEmbed, :raise_invalid, []}}]]
+    ]
+  ```
+
   ## Provider Requirements
 
   Different providers may have different requirements for JavaScript, CSS, or other
@@ -158,16 +184,38 @@ defmodule MDExVideoEmbed do
   """
 
   alias MDEx.Document
+  alias MDExVideoEmbed.InvalidBlockError
   alias MDExVideoEmbed.YouTube
+
+  require Logger
 
   @providers %{
     "youtube" => YouTube
   }
 
+  @typedoc """
+  Details for an invalid `video-embed` block.
+
+  - `:source`: the `source=` value, or `nil` if it could not be determined.
+  - `:reason`: a term describing the failure, such as `{:invalid_video_id, id}`,
+    `{:unknown_parameter, key}`, or `{:invalid_parameter, key, value}`.
+  - `:content`: the raw code block content.
+  """
+  @type invalid_details :: %{source: String.t() | nil, reason: term(), content: String.t()}
+
+  @typedoc "A human-readable message and the details for an invalid `video-embed` block."
+  @type invalid_block :: {String.t(), invalid_details()}
+
+  @typedoc "Callback for invalid `video-embed` blocks. See the module documentation."
+  @type on_invalid :: nil | (invalid_block() -> term()) | {module(), atom(), list()}
+
   @doc """
   Attaches the MDExVideoEmbed plugin into the MDEx document.
 
   ## Options
+
+  - `:on_invalid` - Callback for blocks that cannot be rendered. See
+    [Reporting Invalid Blocks](#module-reporting-invalid-blocks).
 
   Provider-specific configuration maps keyed by provider name:
 
@@ -198,11 +246,15 @@ defmodule MDExVideoEmbed do
   """
   @spec attach(Document.t(), keyword()) :: Document.t()
   def attach(document, options \\ []) do
-    case validate_provider_options(options) do
+    {on_invalid, provider_options} = Keyword.pop(options, :on_invalid)
+    on_invalid = validate_on_invalid!(on_invalid)
+
+    case validate_provider_options(provider_options) do
       {:ok, validated_options} ->
         document
         |> Document.register_options([:video_embed_options])
         |> Document.put_options(video_embed_options: validated_options)
+        |> Document.put_private(:video_embed_on_invalid, on_invalid)
         |> Document.append_steps(video_embed_enable_unsafe: &enable_unsafe/1)
         |> Document.append_steps(video_embed_update_code_blocks: &update_code_blocks/1)
         |> Document.append_steps(video_embed_inject_resources: &inject_resources/1)
@@ -211,6 +263,21 @@ defmodule MDExVideoEmbed do
         raise ArgumentError,
               "Invalid configuration for #{provider}: #{inspect(reason)}"
     end
+  end
+
+  @doc """
+  Logs an invalid `video-embed` block as a warning, for use as an `:on_invalid` callback.
+  """
+  @spec warn_invalid(invalid_block()) :: :ok
+  def warn_invalid({message, _details}), do: Logger.warning(message)
+
+  @doc """
+  Raises `MDExVideoEmbed.InvalidBlockError` for an invalid `video-embed` block, for use an
+  an `:on_invalid` callback.
+  """
+  @spec raise_invalid(invalid_block()) :: no_return()
+  def raise_invalid({message, details}) do
+    raise InvalidBlockError, message: message, details: details
   end
 
   @doc false
@@ -227,10 +294,33 @@ defmodule MDExVideoEmbed do
     |> String.trim()
   end
 
+  # Escapes text for use in HTML element content or quoted attribute values.
+  @doc false
+  def html_escape(text) do
+    String.replace(text, ["&", "<", ">", "\"", "'"], fn
+      "&" -> "&amp;"
+      "<" -> "&lt;"
+      ">" -> "&gt;"
+      "\"" -> "&quot;"
+      "'" -> "&#39;"
+    end)
+  end
+
+  # Removes anything that looks like an HTML tag.
+  @doc false
+  def strip_tags(text), do: String.replace(text, ~r/<[^>]*>/, "")
+
+  # Backslash-escapes ASCII punctuation so that text is literal when substituted into
+  # a markdown fragment.
+  @doc false
+  def escape_markdown(text), do: String.replace(text, ~r/[!-\/:-@\[-`{-~]/, &("\\" <> &1))
+
   # Parses a video code block into a `{video_id, map()}` result.
   #
   # This is a helper function for internal providers. The first non-empty line becomes the
   # video ID value, and subsequent key=value lines are parsed into the map.
+  #
+  # Keys and values are trimmed. A line without `=` is an error.
   #
   # Examples:
   #
@@ -239,10 +329,13 @@ defmodule MDExVideoEmbed do
   #   title=Test Video
   #   start=30
   #   """)
-  #   #=> {:ok, %{video: "dQw4w9WgXcQ", "title" => "Test Video", "start" => "30"}}
+  #   #=> {:ok, "dQw4w9WgXcQ", %{"title" => "Test Video", "start" => "30"}}
   #
   #   parse_video_block("")
   #   #=> {:error, :empty_block}
+  #
+  #   parse_video_block("dQw4w9WgXcQ\nstart")
+  #   #=> {:error, {:invalid_line, "start"}}
   @doc false
   def parse_video_block(content) do
     lines =
@@ -256,8 +349,30 @@ defmodule MDExVideoEmbed do
         {:error, :empty_block}
 
       [video | rest] ->
-        {:ok, video, parse_rest_kv(rest)}
+        case parse_rest_kv(rest) do
+          {:ok, params} -> {:ok, video, params}
+          error -> error
+        end
     end
+  end
+
+  defp validate_on_invalid!(nil), do: nil
+  defp validate_on_invalid!(fun) when is_function(fun, 1), do: fun
+
+  defp validate_on_invalid!({module, function, args} = mfa)
+       when is_atom(module) and is_atom(function) and is_list(args) do
+    if Code.ensure_loaded?(module) and function_exported?(module, function, length(args) + 1) do
+      mfa
+    else
+      raise ArgumentError,
+            "Invalid :on_invalid option: #{inspect(module)}.#{function}/#{length(args) + 1} is not exported"
+    end
+  end
+
+  defp validate_on_invalid!(other) do
+    raise ArgumentError,
+          "Invalid :on_invalid option: expected nil, a 1-arity function, or {module, function, args}, " <>
+            "got: #{inspect(other)}"
   end
 
   defp validate_provider_options(options) do
@@ -287,11 +402,16 @@ defmodule MDExVideoEmbed do
 
   defp update_code_blocks(document) do
     options = Document.get_option(document, :video_embed_options) || []
+    on_invalid = Document.get_private(document, :video_embed_on_invalid)
 
     {document, document_flags} =
       MDEx.traverse_and_update(document, %{}, fn
+        %MDEx.CodeBlock{info: "video-embed", literal: content} = node, flags ->
+          report_invalid(on_invalid, nil, :missing_source, content)
+          {node, flags}
+
         %MDEx.CodeBlock{info: "video-embed " <> info, literal: content} = node, flags ->
-          transform_video_block(node, info, content, options, flags)
+          transform_video_block(node, info, content, options, on_invalid, flags)
 
         node, flags ->
           {node, flags}
@@ -314,15 +434,26 @@ defmodule MDExVideoEmbed do
     end)
   end
 
-  defp transform_video_block(node, info, content, options, flags) do
-    with {:ok, source} <- parse_source(info),
-         {:ok, provider_module} <- get_provider_module(source),
+  defp transform_video_block(node, info, content, options, on_invalid, flags) do
+    case parse_source(info) do
+      {:ok, source} ->
+        transform_source_block(node, source, content, options, on_invalid, flags)
+
+      {:error, reason} ->
+        report_invalid(on_invalid, nil, reason, content)
+        {node, flags}
+    end
+  end
+
+  defp transform_source_block(node, source, content, options, on_invalid, flags) do
+    with {:ok, provider_module} <- fetch_provider(source),
          provider_opts = get_provider_options(options, source),
          {:ok, html, provider_flags} <- provider_module.embed_html(content, provider_opts) do
       updated_flags = merge_provider_flags(flags, provider_module, provider_flags)
       {%MDEx.HtmlBlock{literal: html, nodes: node.nodes}, updated_flags}
     else
-      _ ->
+      {:error, reason} ->
+        report_invalid(on_invalid, source, reason, content)
         {node, flags}
     end
   end
@@ -330,11 +461,59 @@ defmodule MDExVideoEmbed do
   defp parse_source(info) do
     case String.split(info, "=", parts: 2, trim: true) do
       ["source", source] -> {:ok, source}
-      _ -> {:error, :invalid_source}
+      _ -> {:error, {:invalid_source, info}}
+    end
+  end
+
+  defp fetch_provider(source) do
+    case get_provider_module(source) do
+      {:ok, provider_module} -> {:ok, provider_module}
+      :error -> {:error, {:unknown_source, source}}
     end
   end
 
   defp get_provider_module(source), do: Map.fetch(@providers, source)
+
+  defp report_invalid(nil, _source, _reason, _content), do: :ok
+
+  defp report_invalid(on_invalid, source, reason, content) do
+    details = %{source: source, reason: reason, content: content}
+
+    prefix =
+      if source do
+        "Invalid video-embed block (source=#{source})"
+      else
+        "Invalid video-embed block"
+      end
+
+    event = {prefix <> ": " <> describe_invalid(reason), details}
+
+    case on_invalid do
+      fun when is_function(fun, 1) -> fun.(event)
+      {module, function, args} -> apply(module, function, [event | args])
+    end
+
+    :ok
+  end
+
+  defp describe_invalid(:missing_source), do: "missing source=PROVIDER"
+
+  defp describe_invalid({:invalid_source, info}),
+    do: "expected source=PROVIDER, got #{inspect(info)}"
+
+  defp describe_invalid({:unknown_source, source}), do: "unknown source #{inspect(source)}"
+  defp describe_invalid(:empty_block), do: "missing video ID"
+  defp describe_invalid({:invalid_line, line}), do: "expected key=value, got #{inspect(line)}"
+  defp describe_invalid({:invalid_video_id, id}), do: "invalid video ID #{inspect(id)}"
+  defp describe_invalid({:unknown_parameter, key}), do: "unknown parameter #{inspect(key)}"
+
+  defp describe_invalid({:invalid_parameter, key, value}),
+    do: "invalid value #{inspect(value)} for parameter #{inspect(key)}"
+
+  defp describe_invalid({:invalid_range, start, stop}),
+    do: "end (#{stop}) must be greater than start (#{start})"
+
+  defp describe_invalid(reason), do: inspect(reason)
 
   defp get_provider_options(options, source), do: Map.get(options, source) || %{}
 
@@ -348,14 +527,14 @@ defmodule MDExVideoEmbed do
   end
 
   defp parse_rest_kv(lines) do
-    lines
-    |> Enum.map(fn line ->
-      case String.split(line, "=", parts: 2, trim: true) do
-        [key, value] -> {key, value}
-        [_single] -> nil
+    Enum.reduce_while(lines, {:ok, %{}}, fn line, {:ok, acc} ->
+      case String.split(line, "=", parts: 2) do
+        [key, value] when key != "" ->
+          {:cont, {:ok, Map.put(acc, String.trim(key), String.trim(value))}}
+
+        _ ->
+          {:halt, {:error, {:invalid_line, line}}}
       end
     end)
-    |> Enum.reject(&is_nil/1)
-    |> Map.new()
   end
 end

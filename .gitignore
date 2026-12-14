@@ -1,10 +1,12 @@
 .ez
+/.config/styles/config/grammars
 /.elixir_ls/
 /.fetch/
 /_build/
 /cover/
 /deps/
 /doc/
+/priv/plts/
 /tmp/
 mdex_video_embed-*.tar
 erl_crash.dump

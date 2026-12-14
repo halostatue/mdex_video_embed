@@ -20,7 +20,7 @@ jobs:
 
     steps:
       - name: Harden the runner
-        uses: step-security/harden-runner@bf7454d06d71f1098171f2acdf0cd4708d7b5920 # v2.20.0
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: block
           disable-sudo: true
@@ -29,7 +29,4 @@ jobs:
             github.com:443
             release-assets.githubusercontent.com:443
 
-      - uses: KineticCafe/actions-dco@b8ab7a2bc910c51e9b5c01e0fc9e0ad6b739d8e0 # v3.1.1
-        with:
-          config: |
-            comment = true
+      - uses: KineticCafe/actions-dco@e4595310c8e9871bea33cdf1c9ef9b2cdb9cb3d6 # v4.0.1

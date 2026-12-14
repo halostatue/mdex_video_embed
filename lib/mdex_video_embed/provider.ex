@@ -28,6 +28,11 @@ defmodule MDExVideoEmbed.Provider do
     resources are needed
 
   Returns `{:error, reason}` if the video cannot be embedded.
+
+  `reason` is passed to the `:on_invalid` callback of `MDExVideoEmbed.attach/2`. The
+  reasons `:empty_block`, `{:invalid_line, line}`, `{:invalid_video_id, id}`,
+  `{:unknown_parameter, key}`, `{:invalid_parameter, key, value}`, and
+  `{:invalid_range, start, end}` get readable messages; others are shown with `inspect/1`.
   """
   @callback embed_html(content :: String.t(), opts :: map()) ::
               {:ok, html :: String.t(), document_flags :: term()} | {:error, term()}

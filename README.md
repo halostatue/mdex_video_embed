@@ -7,7 +7,8 @@
 
 - code :: <https://github.com/halostatue/mdex_video_embed>
 - issues :: <https://github.com/halostatue/mdex_video_embed/issues>
-- examples :: <https://github.com/halostatue/mdex_video_embed/tree/main/example>
+- examples ::
+  <https://github.com/halostatue/mdex_video_embed/tree/main/example>
 
 Privacy-respecting video embeds in Markdown with [MDEx][mdex] using a code
 block.
@@ -37,7 +38,7 @@ surveillance features.
 
 ````elixir
 markdown = """
-```video source=youtube
+```video-embed source=youtube
 dQw4w9WgXcQ
 title=Never Gonna Give You Up
 ```

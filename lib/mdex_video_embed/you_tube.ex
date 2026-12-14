@@ -11,23 +11,23 @@ defmodule MDExVideoEmbed.YouTube do
 
   YouTube supports two provider modes with different trade-offs:
 
-  | Feature              | Local Mode (`:local`)             | Embedlite Mode (`:embedlite`)  |
-  | -------------------- | --------------------------------- | ------------------------------ |
-  | Privacy              | Highest (no contact until click)  | High (delegated to embedlite)  |
-  | GDPR Compliance      | Built-in consent messaging        | Handled by embedlite           |
-  | JavaScript Required  | Yes (auto-injected)               | No                             |
-  | Custom Consent       | Yes                               | No                             |
-  | Initial Page Load    | Thumbnail only                    | Iframe loaded                  |
-  | User Interaction     | Two clicks (consent + play)       | One click (play)               |
+  | Feature              | Local Mode (`:local`)             | EmbedLite Mode (`:embedlite`)    |
+  | -------------------- | --------------------------------- | -------------------------------- |
+  | Privacy              | Highest (no contact until click)  | High (delegated to `embedlite`)  |
+  | GDPR Compliance      | Built-in consent messaging        | Handled by `embedlite`           |
+  | JavaScript Required  | Yes (auto-injected)               | No                               |
+  | Custom Consent       | Yes                               | No                               |
+  | Initial Page Load    | Thumbnail only                    | Iframe loaded                    |
+  | User Interaction     | Two clicks (consent + play)       | One click (play)                 |
 
   These are selected with `mode: :local` or `mode: :embedlite`, respectively. These may be
   overridden on a case-by-case basis with the embed parameter `mode`.
 
-  > #### Autoplay Behavior {: .info}
+  > #### Auto-play Behavior {: .info}
   >
-  > Local mode may require two clicks when browser autoplay policies block automatic
+  > Local mode may require two clicks when browser auto-play policies block automatic
   > playback. The iframe loads on first click, then user must click play in the YouTube
-  > player. Embedlite mode can autoplay because the iframe is pre-loaded.
+  > player. EmbedLite mode can auto-play because the iframe is pre-loaded.
 
   ## Configuration Options
 
@@ -80,9 +80,20 @@ defmodule MDExVideoEmbed.YouTube do
 
   The `:embedlite` mode uses a default iframe and does not require additional CSS.
 
+  ## Block Validation
+
+  Blocks are validated before rendering. The video ID must be 11 to 13 characters from
+  `A-Z`, `a-z`, `0-9`, `_` and `-`. Unknown parameters, invalid values, lines without `=`,
+  and `end` not greater than `start` make the block invalid. Invalid blocks are left as
+  code blocks and reported through the `:on_invalid` option of `MDExVideoEmbed.attach/2`.
+
   ## Supported Parameters
 
   All parameters are optional.
+
+  The `title` parameter has HTML tags removed and is HTML-escaped where it is used. When
+  substituted into a markdown fragment (`:consent_message`, `:button_text`,
+  `button-text`), its punctuation is backslash-escaped so it renders literally.
 
   ### Mode Override
 
@@ -91,7 +102,7 @@ defmodule MDExVideoEmbed.YouTube do
   ### Both Modes
 
   - `title`: Video title for accessibility and display
-  - `autoplay` (default `false`): Allow autoplay (true/false)
+  - `autoplay` (default `false`): Allow auto-play (true/false)
   - `start`: Start time in seconds
   - `end`: End time in seconds
   - `mute`: Start muted (true/false)
@@ -116,6 +127,14 @@ defmodule MDExVideoEmbed.YouTube do
 
   @script_body "<script>" <> File.read!(click_to_load_js) <> "</script>"
   @style_body "<style>" <> File.read!(default_css_file) <> "</style>"
+
+  @modes %{"local" => :local, "embedlite" => :embedlite}
+  @text_params ~w(title button-text button-aria-label)
+  @boolean_params ~w(autoplay mute loop)
+  @integer_params ~w(start end)
+  @controls_values ~w(show hide 1 0)
+  @enum_params ["mode", "controls" | @boolean_params]
+  @query_excluded ~w(mode title button-text button-aria-label autoplay)
 
   @impl MDExVideoEmbed.Provider
   def config(opts) when is_map(opts) do
@@ -143,26 +162,21 @@ defmodule MDExVideoEmbed.YouTube do
 
   @impl MDExVideoEmbed.Provider
   def embed_html(content, opts) do
-    case MDExVideoEmbed.parse_video_block(content) do
-      {:ok, video_id, params} ->
-        mode = Map.get(params, "mode", Map.get(opts, :mode, :local))
-        use_default_css = Map.get(opts, :use_default_css, false)
+    with {:ok, video_id, params} <- MDExVideoEmbed.parse_video_block(content),
+         :ok <- validate_video_id(video_id),
+         :ok <- validate_params(params),
+         :ok <- validate_range(params) do
+      mode = Map.get(@modes, Map.get(params, "mode"), Map.get(opts, :mode, :local))
+      use_default_css = Map.get(opts, :use_default_css, false)
 
-        cond do
-          mode in [:local, "local"] ->
-            html = build_local_embed(video_id, params, opts)
-            {:ok, html, %{script: true, style: use_default_css}}
+      case mode do
+        :local ->
+          {:ok, build_local_embed(video_id, params, opts),
+           %{script: true, style: use_default_css}}
 
-          mode in [:embedlite, "embedlite"] ->
-            html = build_embedlite_embed(video_id, params)
-            {:ok, html, %{style: use_default_css}}
-
-          true ->
-            {:error, :invalid_block}
-        end
-
-      _ ->
-        {:error, :invalid_block}
+        :embedlite ->
+          {:ok, build_embedlite_embed(video_id, params), %{style: use_default_css}}
+      end
     end
   end
 
@@ -181,30 +195,48 @@ defmodule MDExVideoEmbed.YouTube do
 
   defp build_local_embed(video_id, params, opts) do
     title = normalize_title(params)
-    replacements = %{"title" => title}
+    html_title = MDExVideoEmbed.html_escape(title)
+    markdown_replacements = %{"title" => MDExVideoEmbed.escape_markdown(title)}
 
     button_text =
       params
       |> Map.get("button-text", Map.get(opts, :button_text, "Play {{ title }}"))
-      |> MDExVideoEmbed.replace_text_params(replacements)
+      |> MDExVideoEmbed.replace_text_params(markdown_replacements)
       |> MDExVideoEmbed.render_markdown_fragment()
 
     button_aria =
       params
-      |> Map.get("button-aria-label", Map.get(opts, :button_aria_label, "Play video: {{ title }}"))
-      |> MDExVideoEmbed.replace_text_params(replacements)
+      |> Map.get(
+        "button-aria-label",
+        Map.get(opts, :button_aria_label, "Play video: {{ title }}")
+      )
+      |> MDExVideoEmbed.replace_text_params(%{"title" => title})
+      |> MDExVideoEmbed.strip_tags()
+      |> MDExVideoEmbed.html_escape()
 
     autoplay = Map.get(params, "autoplay", "false")
 
     consent_message_html =
       opts
       |> Map.get(:consent_message, @default_consent_message)
-      |> MDExVideoEmbed.replace_text_params(replacements)
+      |> MDExVideoEmbed.replace_text_params(markdown_replacements)
       |> MDExVideoEmbed.render_markdown_fragment()
 
     query_string = build_query_string(params)
-    data_params_attr = if query_string == "", do: "", else: ~s( data-video-embed-params="#{query_string}")
-    data_allow_attr = if autoplay == "true", do: ~s( data-video-embed-allow="true"), else: ""
+
+    data_params_attr =
+      if query_string == "" do
+        ""
+      else
+        ~s( data-video-embed-params="#{MDExVideoEmbed.html_escape(query_string)}")
+      end
+
+    data_allow_attr =
+      if autoplay == "true" do
+        ~s( data-video-embed-allow="true")
+      else
+        ""
+      end
 
     """
     <div class="video-embed video-embed--youtube" data-video-embed-id="#{video_id}"#{data_params_attr}#{data_allow_attr}>
@@ -215,10 +247,10 @@ defmodule MDExVideoEmbed.YouTube do
                    https://i.ytimg.com/vi/#{video_id}/mqdefault.jpg 320w,
                    https://i.ytimg.com/vi/#{video_id}/default.jpg 120w"
            sizes="(min-width: 640px) 640px, 100vw"
-           alt="#{title}"
+           alt="#{html_title}"
            loading="lazy">
       <div class="video-embed__overlay">
-        <h3 class="video-embed__title">#{title}</h3>
+        <h3 class="video-embed__title">#{html_title}</h3>
         <div class="video-embed__consent">#{consent_message_html}</div>
         <button class="video-embed__show" aria-label="#{button_aria}">
           #{button_text}
@@ -229,14 +261,27 @@ defmodule MDExVideoEmbed.YouTube do
   end
 
   defp build_embedlite_embed(video_id, params) do
-    title = normalize_title(params)
+    title = params |> normalize_title() |> MDExVideoEmbed.html_escape()
     autoplay = Map.get(params, "autoplay", "false")
 
     query_string = build_query_string(params)
-    query_string = if query_string == "", do: "", else: "?#{query_string}"
+
+    query_string =
+      if query_string == "" do
+        ""
+      else
+        "?#{MDExVideoEmbed.html_escape(query_string)}"
+      end
 
     allow_parts = ["encrypted-media", "picture-in-picture"]
-    allow_parts = if autoplay == "true", do: allow_parts ++ ["autoplay"], else: allow_parts
+
+    allow_parts =
+      if autoplay == "true" do
+        Enum.concat(allow_parts, ["autoplay"])
+      else
+        allow_parts
+      end
+
     allow_attr = Enum.join(allow_parts, "; ")
 
     """
@@ -254,18 +299,72 @@ defmodule MDExVideoEmbed.YouTube do
   end
 
   defp normalize_title(params) do
-    case Map.get(params, "title", "") do
-      "" -> "YouTube video"
-      title -> title
+    title =
+      params
+      |> Map.get("title", "")
+      |> MDExVideoEmbed.strip_tags()
+      |> String.trim()
+
+    if title == "" do
+      "YouTube video"
+    else
+      title
     end
   end
 
   defp build_query_string(params) do
     params
-    |> Map.drop(["title", "button-text", "button-aria-label", "autoplay"])
+    |> Map.drop(@query_excluded)
     |> normalize_params()
-    |> Enum.map_join("&", fn {k, v} -> "#{k}=#{v}" end)
+    |> URI.encode_query()
   end
+
+  defp validate_video_id(video_id) do
+    if video_id =~ ~r/\A[A-Za-z0-9_-]{11,13}\z/ do
+      :ok
+    else
+      {:error, {:invalid_video_id, video_id}}
+    end
+  end
+
+  defp validate_params(params) do
+    Enum.find_value(params, :ok, fn {key, value} ->
+      case validate_param(key, value) do
+        :ok -> nil
+        error -> error
+      end
+    end)
+  end
+
+  defp validate_param(key, _value) when key in @text_params, do: :ok
+  defp validate_param("mode", value) when is_map_key(@modes, value), do: :ok
+  defp validate_param("controls", value) when value in @controls_values, do: :ok
+
+  defp validate_param(key, value) when key in @boolean_params and value in ["true", "false"],
+    do: :ok
+
+  defp validate_param(key, value) when key in @integer_params do
+    if value =~ ~r/\A\d+\z/ do
+      :ok
+    else
+      {:error, {:invalid_parameter, key, value}}
+    end
+  end
+
+  defp validate_param(key, value) when key in @enum_params,
+    do: {:error, {:invalid_parameter, key, value}}
+
+  defp validate_param(key, _value), do: {:error, {:unknown_parameter, key}}
+
+  defp validate_range(%{"start" => start, "end" => stop}) do
+    if String.to_integer(stop) > String.to_integer(start) do
+      :ok
+    else
+      {:error, {:invalid_range, start, stop}}
+    end
+  end
+
+  defp validate_range(_params), do: :ok
 
   defp normalize_params(params) do
     Enum.map(params, fn
