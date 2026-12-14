@@ -65,7 +65,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
 
   describe "local mode rendering" do
     test "generates placeholder with thumbnail and button" do
-      assert {:ok, html} = to_html("```video-embed source=youtube\ntest123\n```")
+      assert {:ok, html} = to_html("```video-embed source=youtube\ndQw4w9WgXcQ\n```")
 
       assert html =~ "video-embed--youtube"
       assert html =~ "video-embed__thumbnail"
@@ -75,7 +75,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
     end
 
     test "includes consent message" do
-      assert {:ok, html} = to_html("```video-embed source=youtube\ntest123\n```")
+      assert {:ok, html} = to_html("```video-embed source=youtube\ndQw4w9WgXcQ\n```")
 
       assert html =~ "video-embed__consent"
       assert html =~ "video-embed__overlay"
@@ -84,7 +84,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
     test "renders custom consent message as markdown" do
       assert {:ok, html} =
                to_html(
-                 "```video-embed source=youtube\ntest123\n```",
+                 "```video-embed source=youtube\ndQw4w9WgXcQ\n```",
                  youtube: %{consent_message: "See [privacy](/privacy)."}
                )
 
@@ -96,7 +96,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
                to_html(
                  """
                  ```video-embed source=youtube
-                 test123
+                 dQw4w9WgXcQ
                  title=My Video
                  ```
                  """,
@@ -110,7 +110,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
       assert {:ok, html} =
                to_html("""
                ```video-embed source=youtube
-               test123
+               dQw4w9WgXcQ
                title=Test Video
                ```
                """)
@@ -120,7 +120,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
     end
 
     test "defaults to 'YouTube video' when title missing" do
-      assert {:ok, html} = to_html("```video-embed source=youtube\ntest123\n```")
+      assert {:ok, html} = to_html("```video-embed source=youtube\ndQw4w9WgXcQ\n```")
 
       assert html =~ ~s(alt="YouTube video")
       assert html =~ ~s(aria-label="Play video: YouTube video")
@@ -130,7 +130,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
       assert {:ok, html} =
                to_html("""
                ```video-embed source=youtube
-               test123
+               dQw4w9WgXcQ
                title=
                ```
                """)
@@ -140,12 +140,12 @@ defmodule MDExVideoEmbed.YouTubeTest do
     end
 
     test "includes thumbnail with srcset" do
-      assert {:ok, html} = to_html("```video-embed source=youtube\ntest123\n```")
+      assert {:ok, html} = to_html("```video-embed source=youtube\ndQw4w9WgXcQ\n```")
 
-      assert html =~ "i.ytimg.com/vi/test123/sddefault.jpg 640w"
-      assert html =~ "i.ytimg.com/vi/test123/hqdefault.jpg 480w"
-      assert html =~ "i.ytimg.com/vi/test123/mqdefault.jpg 320w"
-      assert html =~ "i.ytimg.com/vi/test123/default.jpg 120w"
+      assert html =~ "i.ytimg.com/vi/dQw4w9WgXcQ/sddefault.jpg 640w"
+      assert html =~ "i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg 480w"
+      assert html =~ "i.ytimg.com/vi/dQw4w9WgXcQ/mqdefault.jpg 320w"
+      assert html =~ "i.ytimg.com/vi/dQw4w9WgXcQ/default.jpg 120w"
       assert html =~ ~s(loading="lazy")
     end
 
@@ -153,7 +153,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
       assert {:ok, html} =
                to_html("""
                ```video-embed source=youtube
-               test123
+               dQw4w9WgXcQ
                start=30
                end=60
                ```
@@ -168,7 +168,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
       assert {:ok, html} =
                to_html("""
                ```video-embed source=youtube
-               test123
+               dQw4w9WgXcQ
                title=Test
                start=30
                ```
@@ -182,7 +182,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
       assert {:ok, html} =
                to_html("""
                ```video-embed source=youtube
-               test123
+               dQw4w9WgXcQ
                autoplay=true
                start=30
                ```
@@ -196,7 +196,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
       assert {:ok, html} =
                to_html("""
                ```video-embed source=youtube
-               test123
+               dQw4w9WgXcQ
                button-text=Click Me
                start=30
                ```
@@ -210,7 +210,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
       assert {:ok, html} =
                to_html("""
                ```video-embed source=youtube
-               test123
+               dQw4w9WgXcQ
                button-aria-label=Custom Label
                start=30
                ```
@@ -224,7 +224,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
       assert {:ok, html} =
                to_html("""
                ```video-embed source=youtube
-               test123
+               dQw4w9WgXcQ
                autoplay=true
                ```
                """)
@@ -236,7 +236,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
       assert {:ok, html} =
                to_html("""
                ```video-embed source=youtube
-               test123
+               dQw4w9WgXcQ
                autoplay=false
                ```
                """)
@@ -248,7 +248,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
       assert {:ok, html} =
                to_html("""
                ```video-embed source=youtube
-               test123
+               dQw4w9WgXcQ
                controls=hide
                ```
                """)
@@ -260,7 +260,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
       assert {:ok, html} =
                to_html("""
                ```video-embed source=youtube
-               test123
+               dQw4w9WgXcQ
                controls=show
                ```
                """)
@@ -272,7 +272,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
       assert {:ok, html} =
                to_html("""
                ```video-embed source=youtube
-               test123
+               dQw4w9WgXcQ
                controls=0
                ```
                """)
@@ -281,7 +281,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
     end
 
     test "injects script by default" do
-      assert {:ok, html} = to_html("```video-embed source=youtube\ntest123\n```")
+      assert {:ok, html} = to_html("```video-embed source=youtube\ndQw4w9WgXcQ\n```")
 
       assert html =~ "<script>"
       assert html =~ "video-embed__show"
@@ -290,7 +290,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
     test "injects CSS when use_default_css is true" do
       assert {:ok, html} =
                to_html(
-                 "```video-embed source=youtube\ntest123\n```",
+                 "```video-embed source=youtube\ndQw4w9WgXcQ\n```",
                  youtube: %{use_default_css: true}
                )
 
@@ -299,7 +299,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
     end
 
     test "does not inject CSS when use_default_css is false" do
-      assert {:ok, html} = to_html("```video-embed source=youtube\ntest123\n```")
+      assert {:ok, html} = to_html("```video-embed source=youtube\ndQw4w9WgXcQ\n```")
 
       refute html =~ "<style>"
     end
@@ -309,13 +309,13 @@ defmodule MDExVideoEmbed.YouTubeTest do
     test "generates iframe embed" do
       assert {:ok, html} =
                to_html(
-                 "```video-embed source=youtube\ntest123\n```",
+                 "```video-embed source=youtube\ndQw4w9WgXcQ\n```",
                  youtube: %{mode: :embedlite}
                )
 
       assert html =~ "video-embed--embedlite"
       assert html =~ "<iframe"
-      assert html =~ "embedlite.com/embed/test123"
+      assert html =~ "embedlite.com/embed/dQw4w9WgXcQ"
       refute html =~ "video-embed__thumbnail"
       refute html =~ "video-embed__consent"
     end
@@ -323,7 +323,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
     test "includes required allow attributes" do
       assert {:ok, html} =
                to_html(
-                 "```video-embed source=youtube\ntest123\n```",
+                 "```video-embed source=youtube\ndQw4w9WgXcQ\n```",
                  youtube: %{mode: :embedlite}
                )
 
@@ -335,7 +335,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
     test "excludes forbidden allow attributes" do
       assert {:ok, html} =
                to_html(
-                 "```video-embed source=youtube\ntest123\n```",
+                 "```video-embed source=youtube\ndQw4w9WgXcQ\n```",
                  youtube: %{mode: :embedlite}
                )
 
@@ -348,7 +348,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
                to_html(
                  """
                  ```video-embed source=youtube
-                 test123
+                 dQw4w9WgXcQ
                  autoplay=true
                  ```
                  """,
@@ -363,7 +363,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
                to_html(
                  """
                  ```video-embed source=youtube
-                 test123
+                 dQw4w9WgXcQ
                  autoplay=false
                  ```
                  """,
@@ -378,7 +378,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
                to_html(
                  """
                  ```video-embed source=youtube
-                 test123
+                 dQw4w9WgXcQ
                  start=30
                  end=60
                  ```
@@ -386,7 +386,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
                  youtube: %{mode: :embedlite}
                )
 
-      assert html =~ "embedlite.com/embed/test123?"
+      assert html =~ "embedlite.com/embed/dQw4w9WgXcQ?"
       assert html =~ "start=30"
       assert html =~ "end=60"
     end
@@ -396,7 +396,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
                to_html(
                  """
                  ```video-embed source=youtube
-                 test123
+                 dQw4w9WgXcQ
                  title=Test Video
                  ```
                  """,
@@ -409,7 +409,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
     test "injects CSS when use_default_css is true" do
       assert {:ok, html} =
                to_html(
-                 "```video-embed source=youtube\ntest123\n```",
+                 "```video-embed source=youtube\ndQw4w9WgXcQ\n```",
                  youtube: %{mode: :embedlite, use_default_css: true}
                )
 
@@ -420,7 +420,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
     test "injects nothing when use_default_css is false" do
       assert {:ok, html} =
                to_html(
-                 "```video-embed source=youtube\ntest123\n```",
+                 "```video-embed source=youtube\ndQw4w9WgXcQ\n```",
                  youtube: %{mode: :embedlite, use_default_css: false}
                )
 
@@ -441,7 +441,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
       assert {:ok, html} =
                to_html("""
                ```video-embed source=youtube
-               test123
+               dQw4w9WgXcQ
                title=My Video
                button-text=Watch {{ title }} Now
                ```
@@ -454,7 +454,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
       assert {:ok, html} =
                to_html("""
                ```video-embed source=youtube
-               test123
+               dQw4w9WgXcQ
                title=My Video
                button-aria-label=Click to play {{ title }}
                ```
@@ -468,7 +468,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
                to_html(
                  """
                  ```video-embed source=youtube
-                 test123
+                 dQw4w9WgXcQ
                  title=My Video
                  ```
                  """,
@@ -483,7 +483,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
                to_html(
                  """
                  ```video-embed source=youtube
-                 test123
+                 dQw4w9WgXcQ
                  title=My Video
                  ```
                  """,
@@ -498,7 +498,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
                to_html(
                  """
                  ```video-embed source=youtube
-                 test123
+                 dQw4w9WgXcQ
                  title=My Video
                  button-text=Override
                  ```
@@ -511,21 +511,21 @@ defmodule MDExVideoEmbed.YouTubeTest do
     end
 
     test "extracts video ID with leading whitespace" do
-      assert {:ok, html} = to_html("```video-embed source=youtube\n  test123\n```")
+      assert {:ok, html} = to_html("```video-embed source=youtube\n  dQw4w9WgXcQ\n```")
 
-      assert html =~ ~s(data-video-embed-id="test123")
+      assert html =~ ~s(data-video-embed-id="dQw4w9WgXcQ")
     end
 
     test "extracts video ID with trailing whitespace" do
-      assert {:ok, html} = to_html("```video-embed source=youtube\ntest123  \n```")
+      assert {:ok, html} = to_html("```video-embed source=youtube\ndQw4w9WgXcQ  \n```")
 
-      assert html =~ ~s(data-video-embed-id="test123")
+      assert html =~ ~s(data-video-embed-id="dQw4w9WgXcQ")
     end
 
     test "extracts video ID with leading empty lines" do
-      assert {:ok, html} = to_html("```video-embed source=youtube\n\n\ntest123\n```")
+      assert {:ok, html} = to_html("```video-embed source=youtube\n\n\ndQw4w9WgXcQ\n```")
 
-      assert html =~ ~s(data-video-embed-id="test123")
+      assert html =~ ~s(data-video-embed-id="dQw4w9WgXcQ")
     end
   end
 
@@ -534,7 +534,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
       assert {:ok, html} =
                to_html("""
                ```video-embed source=youtube
-               test123
+               dQw4w9WgXcQ
                mode=invalid
                ```
                """)
@@ -549,14 +549,14 @@ defmodule MDExVideoEmbed.YouTubeTest do
                to_html(
                  """
                  ```video-embed source=youtube
-                 test123
+                 dQw4w9WgXcQ
                  mode=embedlite
                  ```
                  """,
                  youtube: %{mode: :local}
                )
 
-      # Should use embedlite mode despite config saying local
+      # Should use `embedlite` mode despite config saying local
       assert html =~ "video-embed--embedlite"
       assert html =~ "<iframe"
       refute html =~ "video-embed__thumbnail"
@@ -567,14 +567,14 @@ defmodule MDExVideoEmbed.YouTubeTest do
                to_html(
                  """
                  ```video-embed source=youtube
-                 test123
+                 dQw4w9WgXcQ
                  mode=local
                  ```
                  """,
                  youtube: %{mode: :embedlite}
                )
 
-      # Should use local mode despite config saying embedlite
+      # Should use local mode despite config saying `embedlite`
       assert html =~ "video-embed--youtube"
       assert html =~ "video-embed__thumbnail"
       refute html =~ "<iframe"
@@ -585,20 +585,20 @@ defmodule MDExVideoEmbed.YouTubeTest do
                to_html(
                  """
                  ```video-embed source=youtube
-                 first
+                 J9INnMMwvnk
                  mode=embedlite
                  ```
 
                  ```video-embed source=youtube
-                 second
+                 1bt-FHaFVH8
                  mode=local
                  ```
                  """,
                  youtube: %{mode: :local}
                )
 
-      assert {embedlite_pos, _} = :binary.match(html, "embedlite.com/embed/first")
-      assert {local_pos, _} = :binary.match(html, ~s(data-video-embed-id="second"))
+      assert {embedlite_pos, _} = :binary.match(html, "embedlite.com/embed/J9INnMMwvnk")
+      assert {local_pos, _} = :binary.match(html, ~s(data-video-embed-id="1bt-FHaFVH8"))
 
       assert embedlite_pos < local_pos
     end
@@ -608,17 +608,17 @@ defmodule MDExVideoEmbed.YouTubeTest do
                to_html(
                  """
                  ```video-embed source=youtube
-                 first
+                 J9INnMMwvnk
                  mode=embedlite
                  ```
 
                  ```video-embed source=youtube
-                 second
+                 1bt-FHaFVH8
                  mode=local
                  ```
 
                  ```video-embed source=youtube
-                 third
+                 Tm7pZaT9EOs
                  mode=embedlite
                  ```
                  """,
@@ -627,7 +627,7 @@ defmodule MDExVideoEmbed.YouTubeTest do
 
       # Should inject script because local mode was used
       assert html =~ "<script>"
-      # Should not inject CSS because use_default_css is false
+      # Should not inject CSS because `use_default_css` is false
       refute html =~ "<style>"
     end
 
@@ -636,17 +636,17 @@ defmodule MDExVideoEmbed.YouTubeTest do
                to_html(
                  """
                  ```video-embed source=youtube
-                 first
+                 J9INnMMwvnk
                  mode=embedlite
                  ```
 
                  ```video-embed source=youtube
-                 second
+                 1bt-FHaFVH8
                  mode=local
                  ```
 
                  ```video-embed source=youtube
-                 third
+                 Tm7pZaT9EOs
                  mode=embedlite
                  ```
                  """,
@@ -657,6 +657,144 @@ defmodule MDExVideoEmbed.YouTubeTest do
       assert html =~ "<script>"
       assert html =~ "<style>"
     end
+  end
+
+  describe "validation" do
+    for id <- ~w(dQw4w9WgXcQ dQw4w9WgXcQ1 dQw4w9WgX-_Q1) do
+      test "accepts #{String.length(id)}-character video ID #{id}" do
+        assert {:ok, html} = to_html("```video-embed source=youtube\n#{unquote(id)}\n```")
+        assert html =~ ~s(data-video-embed-id="#{unquote(id)}")
+      end
+    end
+
+    for {label, id} <- [
+          {"too short", "dQw4w9WgXc"},
+          {"too long", "dQw4w9WgXcQ123"},
+          {"quote", ~s(dQw4w9WgX"Q)},
+          {"angle bracket", "dQw4w9WgX<Q"}
+        ] do
+      test "rejects video ID (#{label})" do
+        assert_invalid(
+          "```video-embed source=youtube\n#{unquote(id)}\n```",
+          {:invalid_video_id, unquote(id)}
+        )
+      end
+    end
+
+    test "rejects unknown parameter" do
+      assert_invalid(block("bogus=1"), {:unknown_parameter, "bogus"})
+    end
+
+    test "rejects line without =" do
+      assert_invalid(block("start"), {:invalid_line, "start"})
+    end
+
+    for key <- ~w(start end) do
+      test "rejects non-integer #{key}" do
+        assert_invalid(block("#{unquote(key)}=1:30"), {:invalid_parameter, unquote(key), "1:30"})
+      end
+    end
+
+    for key <- ~w(autoplay mute loop) do
+      test "rejects non-boolean #{key}" do
+        assert_invalid(block("#{unquote(key)}=yes"), {:invalid_parameter, unquote(key), "yes"})
+      end
+    end
+
+    test "rejects invalid controls" do
+      assert_invalid(block("controls=maybe"), {:invalid_parameter, "controls", "maybe"})
+    end
+
+    test "rejects invalid mode" do
+      assert_invalid(block("mode=invalid"), {:invalid_parameter, "mode", "invalid"})
+    end
+
+    test "rejects end not greater than start" do
+      assert_invalid(block("start=60\nend=60"), {:invalid_range, "60", "60"})
+    end
+
+    test "trims whitespace around = in parameters" do
+      assert {:ok, html} = to_html(block("start = 30"))
+      assert html =~ "start=30"
+    end
+  end
+
+  describe "escaping" do
+    @hostile ~s[x" onerror="alert(1)<script>alert(2)</script>]
+
+    test "escapes and strips title in local mode attributes and heading" do
+      assert {:ok, html} = to_html(block("title=#{@hostile}"))
+
+      refute html =~ "<script>alert"
+      refute html =~ ~s(" onerror=")
+      assert html =~ ~s[alt="x&quot; onerror=&quot;alert(1)alert(2)"]
+
+      assert html =~
+               ~s[<h3 class="video-embed__title">x&quot; onerror=&quot;alert(1)alert(2)</h3>]
+
+      assert html =~ ~s[aria-label="Play video: x&quot; onerror=&quot;alert(1)alert(2)"]
+    end
+
+    test "escapes and strips title in embedlite iframe title" do
+      assert {:ok, html} = to_html(block("title=#{@hostile}"), youtube: %{mode: :embedlite})
+
+      refute html =~ "<script>alert"
+      assert html =~ ~s[title="x&quot; onerror=&quot;alert(1)alert(2)"]
+    end
+
+    test "title markdown is literal in button text and consent message" do
+      assert {:ok, html} =
+               to_html(block("title=[x](https://example.com) *y*"),
+                 youtube: %{consent_message: "About {{ title }}"}
+               )
+
+      refute html =~ "<a href"
+      refute html =~ "<em>"
+      assert html =~ "About [x](https://example.com) *y*"
+    end
+
+    test "strips tags and escapes button-aria-label" do
+      assert {:ok, html} = to_html(block(~s(button-aria-label=Go "<b>now</b>")))
+
+      assert html =~ ~s(aria-label="Go &quot;now&quot;")
+    end
+
+    test "escapes query separators in data-video-embed-params" do
+      assert {:ok, html} = to_html(block("start=30\nend=60"))
+
+      assert html =~ ~s(data-video-embed-params="end=60&amp;start=30")
+    end
+
+    test "escapes query separators in embedlite src" do
+      assert {:ok, html} = to_html(block("start=30\nend=60"), youtube: %{mode: :embedlite})
+
+      assert html =~ "embedlite.com/embed/dQw4w9WgXcQ?end=60&amp;start=30"
+    end
+
+    test "excludes mode from query string" do
+      assert {:ok, html} = to_html(block("mode=embedlite\nstart=30"))
+
+      refute html =~ "mode=embedlite\""
+      refute html =~ ~r/embedlite\.com\/embed\/[^"]*mode=/
+    end
+  end
+
+  defp block(params) do
+    "```video-embed source=youtube\ndQw4w9WgXcQ\n#{params}\n```"
+  end
+
+  defp assert_invalid(markdown, reason) do
+    test_pid = self()
+
+    assert {:ok, html} =
+             MDEx.to_html(markdown,
+               plugins: [{MDExVideoEmbed, on_invalid: &send(test_pid, {:invalid, &1})}]
+             )
+
+    assert html =~ "<code"
+    refute html =~ "video-embed--"
+    assert_received {:invalid, {message, %{source: "youtube", reason: ^reason}}}
+    assert message =~ "Invalid video-embed block (source=youtube): "
   end
 
   defp to_html(markdown, options \\ [])

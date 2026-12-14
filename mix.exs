@@ -1,13 +1,12 @@
 defmodule MDExVideoEmbed.MixProject do
   use Mix.Project
 
-  @app :mdex_video_embed
   @project_url "https://github.com/halostatue/mdex_video_embed"
-  @version "1.0.1"
+  @version "1.1.0"
 
   def project do
     [
-      app: @app,
+      app: :mdex_video_embed,
       description: "Embed videos in markdown using a code block",
       version: @version,
       source_url: @project_url,
@@ -22,8 +21,11 @@ defmodule MDExVideoEmbed.MixProject do
       elixirc_paths: elixirc_paths(Mix.env()),
       dialyzer: [
         plt_add_apps: [:credo, :mix],
-        plt_local_path: "priv/plts/project.plt",
-        plt_core_path: "priv/plts/core.plt"
+        plt_local_path: "priv/plts/project",
+        plt_core_path: "priv/plts/core"
+      ],
+      hex: [
+        ignore_advisories: hex_ignore_advisories()
       ]
     ]
   end
@@ -51,7 +53,7 @@ defmodule MDExVideoEmbed.MixProject do
     [
       maintainers: "Austin Ziegler",
       licenses: ["Apache-2.0"],
-      files: ~w(lib priv .formatter.exs mix.exs *.md),
+      files: ~w(lib priv/provider .formatter.exs mix.exs *.md),
       links: %{
         "Source" => @project_url,
         "Issues" => @project_url <> "/issues"
@@ -66,17 +68,17 @@ defmodule MDExVideoEmbed.MixProject do
       {:credo, "~> 1.0", only: [:dev, :test], runtime: false},
       {:dialyxir, "~> 1.4", only: [:dev, :test], runtime: false},
       {:ex_doc, "~> 0.29", only: [:dev, :test], runtime: false},
-      {:excoveralls, "~> 0.18", only: [:test]},
-      {:mix_audit, "~> 2.1", only: [:dev, :test]},
+      {:excoveralls, "~> 0.18", only: [:dev, :test]},
       {:quokka, "~> 2.6", only: [:dev, :test], runtime: false},
       {:sobelow, "~> 0.14", only: [:dev, :test]},
-      {:stream_data, "~> 1.0", only: [:test]}
+      {:stream_data, "~> 1.0", only: [:test]},
+      {:usage_rules, "~> 1.3", only: [:dev, :test]}
     ]
   end
 
   defp docs do
     [
-      main: "MDExVideoEmbed",
+      main: "readme",
       extras: [
         "README.md",
         "CONTRIBUTING.md": [filename: "CONTRIBUTING", title: "Contributing"],
@@ -84,11 +86,12 @@ defmodule MDExVideoEmbed.MixProject do
         "CHANGELOG.md": [filename: "CHANGELOG", title: "CHANGELOG"],
         "LICENCE.md": [filename: "LICENCE", title: "Licence"],
         "licences/APACHE-2.0.txt": [filename: "APACHE-2.0", title: "Apache License, version 2.0"],
-        "licences/dco.txt": [filename: "dco", title: "Developer Certificate of Origin"]
+        "licences/dco.txt": [filename: "dco", title: "Developer Certificate of Origin"],
+        "usage-rules.md": [filename: "usage-rules", title: "Agent Usage Rules"]
       ],
       source_ref: "v#{@version}",
       source_url: @project_url,
-      canonical: "https://hexdocs.pm/#{@app}"
+      canonical: "https://mdex-video-embed.hexdocs.pm/"
     ]
   end
 
@@ -96,5 +99,9 @@ defmodule MDExVideoEmbed.MixProject do
     [
       tool: ExCoveralls
     ]
+  end
+
+  defp hex_ignore_advisories do
+    []
   end
 end
